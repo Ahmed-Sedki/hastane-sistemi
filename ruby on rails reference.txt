@@ -1,0 +1,1016 @@
+# Ruby on Rails Guides - Context7 Documentation
+
+## Introduction
+
+Ruby on Rails is a full-stack web application framework written in Ruby that follows the Model-View-Controller (MVC) architectural pattern. Rails emphasizes convention over configuration (CoC) and the Don't Repeat Yourself (DRY) principle, enabling developers to build database-backed web applications with minimal boilerplate code. The framework provides integrated solutions for routing, database abstraction through Active Record, view rendering, background job processing, email handling, and more.
+
+This documentation repository contains comprehensive guides covering all aspects of Rails development, from getting started tutorials to advanced topics like security, performance tuning, and deployment. The guides explain Rails' core components including Active Record (ORM layer), Action Controller (request handling), Action View (templates), Action Mailer (emails), Active Job (background tasks), and Action Cable (WebSockets). Whether you're building your first Rails application or implementing complex features like multi-database configurations or encrypted data, these guides provide practical examples and best practices for leveraging Rails' powerful abstractions.
+
+## Creating a New Rails Application
+
+Generate a new Rails project with default configuration.
+
+```bash
+# Create a new Rails application
+$ rails new store
+      create
+      create  README.md
+      create  Rakefile
+      create  .ruby-version
+      create  config.ru
+      create  .gitignore
+      create  .gitattributes
+      create  Gemfile
+      ...
+
+# Navigate into the application directory
+$ cd store
+
+# Start the Rails development server
+$ bin/rails server
+=> Booting Puma
+=> Rails 8.0.0 application starting in development
+=> Run `bin/rails server --help` for more startup options
+Puma starting in single mode...
+* Listening on http://127.0.0.1:3000
+
+# Generate a resource with model, controller, and views
+$ bin/rails generate scaffold Product name:string price:decimal description:text
+      invoke  active_record
+      create    db/migrate/20240502100843_create_products.rb
+      create    app/models/product.rb
+      invoke  resource_route
+       route    resources :products
+      invoke  scaffold_controller
+      create    app/controllers/products_controller.rb
+      invoke    erb
+      create      app/views/products
+      create      app/views/products/index.html.erb
+      create      app/views/products/edit.html.erb
+      create      app/views/products/show.html.erb
+      create      app/views/products/new.html.erb
+      create      app/views/products/_form.html.erb
+
+# Run database migrations
+$ bin/rails db:migrate
+== 20240502100843 CreateProducts: migrating ==================================
+-- create_table(:products)
+   -> 0.0019s
+== 20240502100843 CreateProducts: migrated (0.0020s) =========================
+```
+
+## Defining Routes
+
+Map incoming HTTP requests to controller actions.
+
+```ruby
+# config/routes.rb
+
+# RESTful resource routing (most common pattern)
+Rails.application.routes.draw do
+  resources :products
+  # Generates routes for: index, show, new, create, edit, update, destroy
+end
+
+# Custom route matching GET request
+get '/products/:id', to: 'products#show'
+# Request to GET /products/17 routes to ProductsController#show with params[:id] = "17"
+
+# Route with constraints and custom URL helper name
+get '/articles/:id', to: 'articles#show', constraints: { id: /[0-9]+/ }, as: 'article'
+# Only matches numeric IDs, creates article_path and article_url helpers
+
+# Nested resources for associations
+resources :authors do
+  resources :books
+end
+# GET /authors/5/books/12 routes to BooksController#show
+# with params[:author_id] = "5", params[:id] = "12"
+
+# Root route
+root 'pages#home'
+
+# Non-RESTful routes
+post '/login', to: 'sessions#create'
+delete '/logout', to: 'sessions#destroy'
+get '/search', to: 'search#index'
+
+# Namespace for admin area
+namespace :admin do
+  resources :products
+end
+# Routes to Admin::ProductsController, URLs like /admin/products
+```
+
+## Creating Active Record Models
+
+Define database-backed models with Active Record ORM.
+
+```ruby
+# app/models/book.rb
+class Book < ApplicationRecord
+  # Automatically maps to 'books' table
+  # Columns: id, title, author, price, published_at, created_at, updated_at
+end
+
+# Creating and saving records
+book = Book.new(title: "Rails Guide", author: "DHH", price: 29.99)
+book.save
+# => true (saves to database)
+
+book = Book.create(title: "Active Record", author: "Martin Fowler", price: 39.99)
+# => #<Book id: 2, title: "Active Record", author: "Martin Fowler", price: 39.99, ...>
+
+# Reading records
+Book.all
+# => [#<Book id: 1, ...>, #<Book id: 2, ...>]
+
+Book.find(1)
+# => #<Book id: 1, title: "Rails Guide", ...>
+
+Book.find_by(title: "Rails Guide")
+# => #<Book id: 1, title: "Rails Guide", ...>
+
+Book.where(author: "DHH")
+# => [#<Book id: 1, title: "Rails Guide", ...>]
+
+Book.where("price > ?", 30)
+# => [#<Book id: 2, title: "Active Record", ...>]
+
+# Updating records
+book = Book.find(1)
+book.update(price: 24.99)
+# => true
+
+Book.update_all("price = price * 0.9")
+# => 2 (number of records updated)
+
+# Deleting records
+book = Book.find(1)
+book.destroy
+# => #<Book id: 1, ...> (removed from database)
+
+Book.where("price < ?", 10).destroy_all
+# => [#<Book ...>, ...] (all matching records deleted)
+```
+
+## Defining Model Associations
+
+Establish relationships between Active Record models.
+
+```ruby
+# app/models/author.rb
+class Author < ApplicationRecord
+  has_many :books, dependent: :destroy
+  # One author has many books
+  # When author is deleted, all associated books are also deleted
+end
+
+# app/models/book.rb
+class Book < ApplicationRecord
+  belongs_to :author
+  # Each book belongs to one author
+  # Requires author_id foreign key column in books table
+end
+
+# Generate migration for the association
+# $ bin/rails generate migration AddAuthorToBooks author:references
+
+# Using associations
+author = Author.create(name: "Martin Fowler")
+
+# Create associated record
+book = author.books.create(title: "Refactoring", price: 44.99)
+# => #<Book id: 1, title: "Refactoring", author_id: 1, ...>
+
+# Access association
+author.books
+# => [#<Book id: 1, title: "Refactoring", ...>]
+
+book.author
+# => #<Author id: 1, name: "Martin Fowler", ...>
+
+# Has-many-through association
+class Supplier < ApplicationRecord
+  has_many :books
+  has_many :authors, through: :books
+end
+
+# Polymorphic association
+class Comment < ApplicationRecord
+  belongs_to :commentable, polymorphic: true
+end
+
+class Article < ApplicationRecord
+  has_many :comments, as: :commentable
+end
+
+class Photo < ApplicationRecord
+  has_many :comments, as: :commentable
+end
+
+# Usage
+article = Article.create(title: "Rails 8")
+comment = article.comments.create(body: "Great article!")
+# => #<Comment id: 1, commentable_type: "Article", commentable_id: 1, ...>
+```
+
+## Creating Database Migrations
+
+Evolve database schema over time using Ruby DSL.
+
+```ruby
+# Generate migration
+# $ bin/rails generate migration CreateProducts name:string description:text price:decimal
+
+# db/migrate/20240502100843_create_products.rb
+class CreateProducts < ActiveRecord::Migration[8.0]
+  def change
+    create_table :products do |t|
+      t.string :name
+      t.text :description
+      t.decimal :price, precision: 8, scale: 2
+      t.integer :stock_quantity, default: 0
+      t.boolean :available, default: true
+
+      t.timestamps
+    end
+
+    add_index :products, :name
+  end
+end
+
+# Generate migration to add columns
+# $ bin/rails generate migration AddPartNumberToProducts part_number:string:index
+
+# db/migrate/20240502101659_add_part_number_to_products.rb
+class AddPartNumberToProducts < ActiveRecord::Migration[8.0]
+  def change
+    add_column :products, :part_number, :string
+    add_index :products, :part_number, unique: true
+  end
+end
+
+# Change existing columns
+class ChangeProductPrice < ActiveRecord::Migration[8.0]
+  def change
+    change_column :products, :price, :decimal, precision: 10, scale: 2
+  end
+end
+
+# Add foreign key constraint
+class AddAuthorToBooks < ActiveRecord::Migration[8.0]
+  def change
+    add_reference :books, :author, foreign_key: true
+  end
+end
+
+# Run migrations
+# $ bin/rails db:migrate
+# == 20240502100843 CreateProducts: migrating ==================================
+# -- create_table(:products)
+#    -> 0.0019s
+# == 20240502100843 CreateProducts: migrated (0.0020s) =========================
+
+# Rollback last migration
+# $ bin/rails db:rollback
+
+# Reset database
+# $ bin/rails db:reset
+```
+
+## Adding Model Validations
+
+Ensure data integrity before saving to database.
+
+```ruby
+# app/models/person.rb
+class Person < ApplicationRecord
+  validates :name, presence: true
+  validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :age, numericality: { greater_than_or_equal_to: 18 }
+  validates :password, length: { minimum: 8 }, if: :password_required?
+  validates :terms_of_service, acceptance: true
+
+  private
+
+  def password_required?
+    new_record? || password.present?
+  end
+end
+
+# Usage
+person = Person.new(name: "John")
+person.valid?
+# => false
+
+person.errors.full_messages
+# => ["Email can't be blank", "Age is not a number", "Terms of service must be accepted"]
+
+person.errors[:email]
+# => ["can't be blank"]
+
+person = Person.new(name: "John Doe", email: "john@example.com", age: 25, terms_of_service: true)
+person.valid?
+# => true
+
+person.save
+# => true
+
+# Custom validation
+class Invoice < ApplicationRecord
+  validate :expiration_date_cannot_be_in_the_past
+
+  def expiration_date_cannot_be_in_the_past
+    if expiration_date.present? && expiration_date < Date.today
+      errors.add(:expiration_date, "can't be in the past")
+    end
+  end
+end
+
+# Conditional validation
+class Order < ApplicationRecord
+  validates :card_number, presence: true, if: :paid_with_card?
+  validates :email, presence: true, unless: -> { phone_number.present? }
+
+  def paid_with_card?
+    payment_type == "card"
+  end
+end
+```
+
+## Querying with Active Record
+
+Retrieve and filter database records using chainable query interface.
+
+```ruby
+# app/models/book.rb
+class Book < ApplicationRecord
+  belongs_to :author
+
+  scope :in_print, -> { where(out_of_print: false) }
+  scope :expensive, -> { where("price > ?", 50) }
+  scope :published_after, ->(date) { where("published_at > ?", date) }
+end
+
+# Basic queries
+Book.all
+# => [#<Book id: 1, ...>, #<Book id: 2, ...>]
+
+Book.first
+# => #<Book id: 1, ...>
+
+Book.last
+# => #<Book id: 10, ...>
+
+Book.find(3)
+# => #<Book id: 3, ...>
+
+Book.find_by(title: "Rails Guide")
+# => #<Book id: 1, title: "Rails Guide", ...>
+
+# Where conditions
+Book.where(author: "DHH")
+# => [#<Book id: 1, ...>]
+
+Book.where("price > ?", 30)
+# => [#<Book ...>, ...]
+
+Book.where("price > ? AND published_at > ?", 30, 1.year.ago)
+# => [#<Book ...>, ...]
+
+Book.where(price: 20..50)
+# => [#<Book ...>, ...]
+
+Book.where.not(author: "DHH")
+# => [#<Book ...>, ...]
+
+# Ordering
+Book.order(price: :desc)
+# => [#<Book ...>, ...] (expensive books first)
+
+Book.order(created_at: :desc).limit(10)
+# => [#<Book ...>, ...] (10 newest books)
+
+# Selecting specific fields
+Book.select(:title, :price)
+# => [#<Book id: nil, title: "...", price: 29.99>, ...]
+
+# Joining associations
+Book.joins(:author).where(authors: { country: "USA" })
+# => [#<Book ...>, ...]
+
+# Eager loading to prevent N+1 queries
+books = Book.includes(:author).limit(10)
+books.each do |book|
+  puts book.author.name  # No additional query per book
+end
+
+# Scopes
+Book.in_print.expensive
+# => [#<Book ...>, ...] (chainable)
+
+Book.published_after(2.years.ago).order(published_at: :desc)
+# => [#<Book ...>, ...]
+
+# Aggregations
+Book.count
+# => 42
+
+Book.where("price > ?", 30).average(:price)
+# => 45.67
+
+Book.maximum(:price)
+# => 99.99
+
+Book.sum(:price)
+# => 1234.56
+
+# Group and having
+Book.group(:author).count
+# => {"DHH" => 5, "Martin Fowler" => 3}
+
+Book.group(:author).having("AVG(price) > 40").average(:price)
+# => {"Martin Fowler" => 44.99}
+
+# Find or create
+Book.find_or_create_by(title: "Rails Guide") do |book|
+  book.author = "DHH"
+  book.price = 29.99
+end
+# => #<Book id: 1, title: "Rails Guide", ...> (existing or newly created)
+
+Book.find_or_initialize_by(title: "New Book")
+# => #<Book id: nil, title: "New Book"> (not yet saved)
+```
+
+## Creating Controllers
+
+Handle HTTP requests and render responses.
+
+```ruby
+# app/controllers/products_controller.rb
+class ProductsController < ApplicationController
+  before_action :set_product, only: [:show, :edit, :update, :destroy]
+  before_action :authenticate_user!, except: [:index, :show]
+
+  # GET /products
+  def index
+    @products = Product.all.order(created_at: :desc)
+
+    respond_to do |format|
+      format.html  # Renders app/views/products/index.html.erb
+      format.json { render json: @products }
+    end
+  end
+
+  # GET /products/1
+  def show
+    respond_to do |format|
+      format.html
+      format.json { render json: @product }
+    end
+  end
+
+  # GET /products/new
+  def new
+    @product = Product.new
+  end
+
+  # POST /products
+  def create
+    @product = Product.new(product_params)
+
+    if @product.save
+      redirect_to @product, notice: "Product was successfully created."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  # GET /products/1/edit
+  def edit
+  end
+
+  # PATCH/PUT /products/1
+  def update
+    if @product.update(product_params)
+      redirect_to @product, notice: "Product was successfully updated."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  # DELETE /products/1
+  def destroy
+    @product.destroy
+    redirect_to products_url, notice: "Product was successfully destroyed."
+  end
+
+  private
+
+  def set_product
+    @product = Product.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    redirect_to products_path, alert: "Product not found"
+  end
+
+  # Strong parameters for security
+  def product_params
+    params.require(:product).permit(:name, :description, :price, :stock_quantity)
+  end
+
+  def authenticate_user!
+    redirect_to login_path, alert: "Please sign in" unless current_user
+  end
+end
+
+# API-only controller
+class Api::V1::ProductsController < ApplicationController
+  skip_before_action :verify_authenticity_token
+
+  def index
+    @products = Product.all
+    render json: @products, status: :ok
+  end
+
+  def create
+    @product = Product.new(product_params)
+
+    if @product.save
+      render json: @product, status: :created, location: api_v1_product_url(@product)
+    else
+      render json: { errors: @product.errors }, status: :unprocessable_entity
+    end
+  end
+end
+```
+
+## Sending Emails with Action Mailer
+
+Create and send emails from your Rails application.
+
+```ruby
+# Generate mailer
+# $ bin/rails generate mailer User welcome order_confirmation
+
+# app/mailers/user_mailer.rb
+class UserMailer < ApplicationMailer
+  default from: 'notifications@example.com'
+
+  def welcome_email(user)
+    @user = user
+    @url = 'http://example.com/login'
+    mail(to: @user.email, subject: 'Welcome to My Awesome Site')
+  end
+
+  def order_confirmation(order)
+    @order = order
+    @user = order.user
+
+    attachments['receipt.pdf'] = order.generate_pdf
+    attachments.inline['logo.png'] = File.read("#{Rails.root}/app/assets/images/logo.png")
+
+    mail(
+      to: @user.email,
+      subject: "Order ##{@order.id} Confirmation",
+      cc: 'orders@example.com',
+      bcc: 'archive@example.com'
+    )
+  end
+end
+
+# app/views/user_mailer/welcome_email.html.erb
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta content='text/html; charset=UTF-8' http-equiv='Content-Type' />
+  </head>
+  <body>
+    <h1>Welcome to example.com, <%= @user.name %></h1>
+    <p>
+      You have successfully signed up to example.com.
+      Your username is: <%= @user.email %>.
+    </p>
+    <p>
+      To login to the site, just follow this link: <%= link_to "Login", @url %>.
+    </p>
+    <p>Thanks for joining and have a great day!</p>
+  </body>
+</html>
+
+# app/views/user_mailer/welcome_email.text.erb
+Welcome to example.com, <%= @user.name %>
+===============================================
+
+You have successfully signed up to example.com.
+Your username is: <%= @user.email %>.
+
+To login to the site, just follow this link: <%= @url %>.
+
+Thanks for joining and have a great day!
+
+# Sending emails from controller or model
+class UsersController < ApplicationController
+  def create
+    @user = User.new(user_params)
+
+    if @user.save
+      # Send email immediately
+      UserMailer.welcome_email(@user).deliver_now
+
+      redirect_to @user, notice: 'User was successfully created.'
+    else
+      render :new
+    end
+  end
+end
+
+# Sending email asynchronously (recommended for production)
+UserMailer.welcome_email(@user).deliver_later
+
+# Deliver with delay
+UserMailer.welcome_email(@user).deliver_later(wait: 1.hour)
+
+# Deliver at specific time
+UserMailer.welcome_email(@user).deliver_later(wait_until: Date.tomorrow.noon)
+```
+
+## Processing Background Jobs with Active Job
+
+Execute asynchronous tasks outside the request-response cycle.
+
+```ruby
+# Generate job
+# $ bin/rails generate job guests_cleanup
+
+# app/jobs/guests_cleanup_job.rb
+class GuestsCleanupJob < ApplicationJob
+  queue_as :default
+
+  def perform(*guests)
+    guests.each do |guest|
+      guest.cleanup if guest.inactive?
+    end
+  end
+end
+
+# More complex job example
+class ProcessOrderJob < ApplicationJob
+  queue_as :urgent
+
+  retry_on TimeoutError, wait: 5.seconds, attempts: 3
+  discard_on ActiveJob::DeserializationError
+
+  def perform(order)
+    order.process_payment
+    order.send_confirmation_email
+    order.update_inventory
+  rescue PaymentError => e
+    order.mark_as_failed(e.message)
+    raise  # Re-raise to trigger retry
+  end
+end
+
+# Enqueue jobs
+GuestsCleanupJob.perform_later(guest)
+# Executes when queue is free
+
+GuestsCleanupJob.set(wait: 1.week).perform_later(guest)
+# Executes 1 week from now
+
+GuestsCleanupJob.set(wait_until: Date.tomorrow.noon).perform_later(guest)
+# Executes at specific time
+
+ProcessOrderJob.set(queue: :high_priority).perform_later(order)
+# Override queue
+
+# Passing multiple arguments
+GuestsCleanupJob.perform_later(guest1, guest2, filter: "inactive")
+
+# Execute immediately (not recommended for production)
+GuestsCleanupJob.perform_now(guest)
+
+# Bulk enqueuing (Rails 7+)
+ActiveJob.perform_all_later(
+  GuestsCleanupJob.new(guest1),
+  GuestsCleanupJob.new(guest2),
+  ProcessOrderJob.new(order)
+)
+
+# Using from models
+class User < ApplicationRecord
+  after_create_commit :send_welcome_email
+
+  private
+
+  def send_welcome_email
+    UserMailerJob.perform_later(self)
+  end
+end
+
+# Job with callbacks
+class ReportGeneratorJob < ApplicationJob
+  before_perform do |job|
+    Rails.logger.info "Starting report generation..."
+  end
+
+  after_perform do |job|
+    Rails.logger.info "Report generation complete"
+  end
+
+  around_perform do |job, block|
+    time = Benchmark.measure { block.call }
+    Rails.logger.info "Report took #{time.real} seconds"
+  end
+
+  def perform(user)
+    report = generate_report(user)
+    UserMailer.report_ready(user, report).deliver_now
+  end
+end
+```
+
+## Testing Rails Applications
+
+Write automated tests for models, controllers, and system features.
+
+```ruby
+# test/models/book_test.rb
+require "test_helper"
+
+class BookTest < ActiveSupport::TestCase
+  test "should not save book without title" do
+    book = Book.new
+    assert_not book.save, "Saved the book without a title"
+  end
+
+  test "should save valid book" do
+    book = Book.new(title: "Rails Guide", author: "DHH", price: 29.99)
+    assert book.save, "Failed to save valid book"
+  end
+
+  test "should calculate discount price" do
+    book = books(:rails_guide)  # Uses fixture
+    assert_equal 26.99, book.discount_price(0.1)
+  end
+end
+
+# test/controllers/products_controller_test.rb
+require "test_helper"
+
+class ProductsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @product = products(:one)
+  end
+
+  test "should get index" do
+    get products_url
+    assert_response :success
+  end
+
+  test "should create product" do
+    assert_difference("Product.count", 1) do
+      post products_url, params: {
+        product: {
+          name: "New Product",
+          price: 19.99,
+          description: "A great product"
+        }
+      }
+    end
+
+    assert_redirected_to product_path(Product.last)
+    assert_equal "Product was successfully created.", flash[:notice]
+  end
+
+  test "should show product" do
+    get product_url(@product)
+    assert_response :success
+    assert_select "h1", @product.name
+  end
+
+  test "should update product" do
+    patch product_url(@product), params: {
+      product: { name: "Updated Name" }
+    }
+    assert_redirected_to product_path(@product)
+
+    @product.reload
+    assert_equal "Updated Name", @product.name
+  end
+
+  test "should destroy product" do
+    assert_difference("Product.count", -1) do
+      delete product_url(@product)
+    end
+
+    assert_redirected_to products_path
+  end
+end
+
+# test/system/products_test.rb
+require "application_system_test_case"
+
+class ProductsTest < ApplicationSystemTestCase
+  test "creating a product" do
+    visit products_path
+    click_on "New Product"
+
+    fill_in "Name", with: "Test Product"
+    fill_in "Price", with: "29.99"
+    fill_in "Description", with: "A test product"
+
+    click_on "Create Product"
+
+    assert_text "Product was successfully created"
+    assert_text "Test Product"
+  end
+
+  test "updating a product" do
+    product = products(:one)
+
+    visit product_path(product)
+    click_on "Edit"
+
+    fill_in "Name", with: "Updated Product Name"
+    click_on "Update Product"
+
+    assert_text "Product was successfully updated"
+    assert_text "Updated Product Name"
+  end
+end
+
+# test/integration/user_flows_test.rb
+require "test_helper"
+
+class UserFlowsTest < ActionDispatch::IntegrationTest
+  test "user can browse and purchase product" do
+    get root_path
+    assert_response :success
+
+    get products_path
+    assert_select "div.product", minimum: 1
+
+    product = products(:available)
+    get product_path(product)
+    assert_response :success
+
+    post cart_items_path, params: { product_id: product.id, quantity: 2 }
+    assert_redirected_to cart_path
+    follow_redirect!
+    assert_select "div.cart-item", count: 1
+
+    post checkout_path
+    assert_redirected_to order_path(Order.last)
+  end
+end
+
+# Run tests
+# $ bin/rails test                           # Run all tests
+# $ bin/rails test test/models               # Run model tests only
+# $ bin/rails test test/models/book_test.rb  # Run specific test file
+```
+
+## Implementing Authentication and Security
+
+Protect your application from common security vulnerabilities.
+
+```ruby
+# Generate authentication system (Rails 8+)
+# $ bin/rails generate authentication
+
+# app/models/user.rb
+class User < ApplicationRecord
+  has_secure_password
+
+  validates :email, presence: true, uniqueness: true,
+            format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :password, length: { minimum: 8 }, if: :password_digest_changed?
+
+  normalizes :email, with: -> email { email.strip.downcase }
+end
+
+# app/controllers/sessions_controller.rb
+class SessionsController < ApplicationController
+  def new
+  end
+
+  def create
+    user = User.find_by(email: params[:email])
+
+    if user&.authenticate(params[:password])
+      session[:user_id] = user.id
+      redirect_to root_path, notice: "Logged in successfully"
+    else
+      flash.now[:alert] = "Invalid email or password"
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    session[:user_id] = nil
+    redirect_to root_path, notice: "Logged out successfully"
+  end
+end
+
+# app/controllers/application_controller.rb
+class ApplicationController < ActionController::Base
+  # Prevent CSRF attacks by raising an exception
+  # For APIs, you may want to use :null_session instead
+  protect_from_forgery with: :exception
+
+  helper_method :current_user, :logged_in?
+
+  private
+
+  def current_user
+    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  end
+
+  def logged_in?
+    current_user.present?
+  end
+
+  def authenticate_user!
+    unless logged_in?
+      redirect_to login_path, alert: "You must be logged in to access this page"
+    end
+  end
+
+  def authorize_admin!
+    unless current_user&.admin?
+      redirect_to root_path, alert: "Access denied"
+    end
+  end
+end
+
+# Using authentication in controllers
+class ArticlesController < ApplicationController
+  before_action :authenticate_user!, except: [:index, :show]
+  before_action :authorize_owner!, only: [:edit, :update, :destroy]
+
+  def edit
+    @article = current_user.articles.find(params[:id])
+  end
+
+  private
+
+  def authorize_owner!
+    @article = Article.find(params[:id])
+    unless @article.user == current_user || current_user.admin?
+      redirect_to root_path, alert: "Not authorized"
+    end
+  end
+end
+
+# Strong parameters for security
+class UsersController < ApplicationController
+  def create
+    @user = User.new(user_params)
+
+    if @user.save
+      session[:user_id] = @user.id
+      redirect_to root_path, notice: "Account created successfully"
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def user_params
+    params.require(:user).permit(:email, :password, :password_confirmation)
+  end
+end
+
+# Prevent SQL injection
+# GOOD - Uses parameterized queries
+User.where("email = ?", params[:email])
+User.where(email: params[:email])
+
+# BAD - Vulnerable to SQL injection
+# User.where("email = '#{params[:email]}'")  # Never do this!
+
+# Prevent XSS attacks
+# In views, ERB automatically escapes HTML by default
+<p><%= @user.name %></p>  # Safe - automatically escaped
+
+# To render raw HTML (use carefully!)
+<div><%= raw @article.html_content %></div>
+<div><%= @article.html_content.html_safe %></div>
+
+# Configure security headers
+# config/application.rb
+config.action_dispatch.default_headers = {
+  'X-Frame-Options' => 'SAMEORIGIN',
+  'X-Content-Type-Options' => 'nosniff',
+  'X-XSS-Protection' => '1; mode=block'
+}
+```
+
+## Summary
+
+Ruby on Rails provides a complete, integrated framework for building modern web applications with remarkable speed and maintainability. The framework's core strength lies in its cohesive ecosystem where routing, database access, templating, email delivery, background processing, and testing work seamlessly together. Rails follows proven software engineering principles like MVC architecture, convention over configuration, and DRY, allowing developers to focus on business logic rather than boilerplate configuration. The Active Record ORM elegantly bridges object-oriented Ruby code with relational databases, while Action Controller and Action View handle the full request-response lifecycle with minimal code.
+
+The primary use cases for Rails span the full spectrum of web applications: e-commerce platforms leveraging robust transaction handling and payment processing, content management systems utilizing Active Storage for file uploads and rich text editing, SaaS applications implementing multi-tenancy and subscription billing, social networks requiring real-time features through Action Cable, and API backends serving mobile or single-page applications. Rails integrates naturally with modern deployment platforms, supports multiple databases simultaneously, provides built-in authentication and authorization patterns, and includes comprehensive testing frameworks. Whether building MVPs, scaling production applications, or maintaining legacy systems, Rails offers battle-tested solutions with an active ecosystem of gems that extend functionality while maintaining the framework's elegant, productive development experience.

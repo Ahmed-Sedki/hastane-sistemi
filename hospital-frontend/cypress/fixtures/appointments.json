@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "patient_id": 1,
+    "doctor_id": 1,
+    "appointment_date": "2024-01-20",
+    "appointment_time": "10:00",
+    "status": "pending",
+    "notes": "Regular checkup",
+    "created_at": "2024-01-01T10:00:00.000Z",
+    "updated_at": "2024-01-01T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "patient_id": 2,
+    "doctor_id": 2,
+    "appointment_date": "2024-01-21",
+    "appointment_time": "14:00",
+    "status": "confirmed",
+    "notes": "Follow-up visit",
+    "created_at": "2024-01-01T10:00:00.000Z",
+    "updated_at": "2024-01-01T10:00:00.000Z"
+  }
+]
+

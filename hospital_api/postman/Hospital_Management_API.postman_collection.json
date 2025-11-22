@@ -1,0 +1,592 @@
+{
+	"info": {
+		"_postman_id": "hospital-api-collection-2025",
+		"name": "Hospital Management API",
+		"description": "Complete API collection for Hospital Management System with pre-request and post-response scripts",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Patients",
+			"item": [
+				{
+					"name": "Get All Patients",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response is an array', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('Response time is less than 500ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"if (pm.response.json().length > 0) {",
+									"    pm.test('Patient has required fields', function () {",
+									"        const patient = pm.response.json()[0];",
+									"        pm.expect(patient).to.have.property('id');",
+									"        pm.expect(patient).to.have.property('name');",
+									"        pm.expect(patient).to.have.property('email');",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/patients",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "patients"]
+						}
+					}
+				},
+				{
+					"name": "Create Patient",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate random patient data",
+									"const randomNum = Math.floor(Math.random() * 10000);",
+									"pm.environment.set('random_email', `patient${randomNum}@test.com`);",
+									"pm.environment.set('random_name', `Test Patient ${randomNum}`);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Patient created successfully', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData.name).to.eql(pm.environment.get('random_name'));",
+									"});",
+									"",
+									"// Save patient ID for later use",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set('patient_id', pm.response.json().id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"patient\": {\n    \"name\": \"{{random_name}}\",\n    \"email\": \"{{random_email}}\",\n    \"phone\": \"+1-555-9999\",\n    \"date_of_birth\": \"1990-01-01\",\n    \"medical_history\": \"Test patient medical history\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/patients",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "patients"]
+						}
+					}
+				},
+				{
+					"name": "Get Patient by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Patient details returned', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('name');",
+									"    pm.expect(jsonData).to.have.property('email');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/patients/{{patient_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "patients", "{{patient_id}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Doctors",
+			"item": [
+				{
+					"name": "Get All Doctors",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response is an array', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array');",
+									"});",
+									"",
+									"if (pm.response.json().length > 0) {",
+									"    pm.test('Doctor has required fields', function () {",
+									"        const doctor = pm.response.json()[0];",
+									"        pm.expect(doctor).to.have.property('id');",
+									"        pm.expect(doctor).to.have.property('name');",
+									"        pm.expect(doctor).to.have.property('specialization');",
+									"    });",
+									"    // Save first doctor ID for later use",
+									"    pm.environment.set('doctor_id', pm.response.json()[0].id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/doctors",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "doctors"]
+						}
+					}
+				},
+				{
+					"name": "Check Doctor Availability",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Set tomorrow's date",
+									"const tomorrow = new Date();",
+									"tomorrow.setDate(tomorrow.getDate() + 1);",
+									"const dateStr = tomorrow.toISOString().split('T')[0];",
+									"pm.environment.set('test_date', dateStr);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response has availability data', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('date');",
+									"    pm.expect(jsonData).to.have.property('available_doctors');",
+									"    pm.expect(jsonData.available_doctors).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('Response time is acceptable', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/doctors/available?date={{test_date}}&time=10:00&specialization=Cardiology",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "doctors", "available"],
+							"query": [
+								{
+									"key": "date",
+									"value": "{{test_date}}"
+								},
+								{
+									"key": "time",
+									"value": "10:00"
+								},
+								{
+									"key": "specialization",
+									"value": "Cardiology"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Appointments",
+			"item": [
+				{
+					"name": "Get All Appointments",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response is an array', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/appointments",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "appointments"]
+						}
+					}
+				},
+				{
+					"name": "Book Appointment",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Set appointment date to 5 days from now",
+									"const futureDate = new Date();",
+									"futureDate.setDate(futureDate.getDate() + 5);",
+									"const dateStr = futureDate.toISOString().split('T')[0];",
+									"pm.environment.set('appointment_date', dateStr);",
+									"",
+									"// Generate random time",
+									"const hours = Math.floor(Math.random() * 8) + 9; // 9-16",
+									"pm.environment.set('appointment_time', `${hours}:00`);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('Appointment booked successfully', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"    pm.expect(jsonData).to.have.property('appointment');",
+									"    pm.expect(jsonData.message).to.include('successfully');",
+									"});",
+									"",
+									"// Save appointment ID for later use",
+									"if (pm.response.code === 201) {",
+									"    pm.environment.set('appointment_id', pm.response.json().appointment.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"appointment\": {\n    \"patient_id\": 1,\n    \"doctor_id\": {{doctor_id}},\n    \"appointment_date\": \"{{appointment_date}}\",\n    \"appointment_time\": \"{{appointment_time}}\",\n    \"status\": \"pending\",\n    \"notes\": \"Regular checkup via Postman test\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/appointments",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "appointments"]
+						}
+					}
+				},
+				{
+					"name": "Confirm Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Appointment confirmed', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.appointment.status).to.eql('confirmed');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/appointments/{{appointment_id}}/confirm",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "appointments", "{{appointment_id}}", "confirm"]
+						}
+					}
+				},
+				{
+					"name": "Cancel Appointment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Appointment cancelled', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.appointment.status).to.eql('cancelled');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/appointments/{{appointment_id}}/cancel",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "appointments", "{{appointment_id}}", "cancel"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Admin Reports",
+			"item": [
+				{
+					"name": "Dashboard Report",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Dashboard has all required metrics', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('total_patients');",
+									"    pm.expect(jsonData).to.have.property('total_doctors');",
+									"    pm.expect(jsonData).to.have.property('total_appointments');",
+									"    pm.expect(jsonData).to.have.property('appointments_by_status');",
+									"    pm.expect(jsonData).to.have.property('upcoming_appointments');",
+									"    pm.expect(jsonData).to.have.property('past_appointments');",
+									"});",
+									"",
+									"pm.test('Metrics are numbers', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.total_patients).to.be.a('number');",
+									"    pm.expect(jsonData.total_doctors).to.be.a('number');",
+									"    pm.expect(jsonData.total_appointments).to.be.a('number');",
+									"});",
+									"",
+									"pm.test('Response time is acceptable', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/reports/dashboard",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "admin", "reports", "dashboard"]
+						}
+					}
+				},
+				{
+					"name": "Appointments Report",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Set date range for last 30 days",
+									"const endDate = new Date();",
+									"const startDate = new Date();",
+									"startDate.setDate(startDate.getDate() - 30);",
+									"",
+									"pm.environment.set('report_start_date', startDate.toISOString().split('T')[0]);",
+									"pm.environment.set('report_end_date', endDate.toISOString().split('T')[0]);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Report has required structure', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('period');",
+									"    pm.expect(jsonData).to.have.property('total_appointments');",
+									"    pm.expect(jsonData).to.have.property('appointments_by_status');",
+									"    pm.expect(jsonData).to.have.property('appointments');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/reports/appointments?start_date={{report_start_date}}&end_date={{report_end_date}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "admin", "reports", "appointments"],
+							"query": [
+								{
+									"key": "start_date",
+									"value": "{{report_start_date}}"
+								},
+								{
+									"key": "end_date",
+									"value": "{{report_end_date}}"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Doctors Report",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Report has doctors data', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('total_doctors');",
+									"    pm.expect(jsonData).to.have.property('doctors');",
+									"    pm.expect(jsonData.doctors).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/reports/doctors",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "admin", "reports", "doctors"]
+						}
+					}
+				},
+				{
+					"name": "Patients Report",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Report has patients data', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('total_patients');",
+									"    pm.expect(jsonData).to.have.property('patients');",
+									"    pm.expect(jsonData.patients).to.be.an('array');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/reports/patients",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "admin", "reports", "patients"]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		}
+	]
+}
+

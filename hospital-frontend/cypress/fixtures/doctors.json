@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "Dr. Sarah Johnson",
+    "email": "sarah.johnson@hospital.com",
+    "phone": "555-0201",
+    "specialization": "Cardiology",
+    "available": true,
+    "created_at": "2024-01-01T10:00:00.000Z",
+    "updated_at": "2024-01-01T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "name": "Dr. Michael Chen",
+    "email": "michael.chen@hospital.com",
+    "phone": "555-0202",
+    "specialization": "Pediatrics",
+    "available": true,
+    "created_at": "2024-01-01T10:00:00.000Z",
+    "updated_at": "2024-01-01T10:00:00.000Z"
+  }
+]
+
